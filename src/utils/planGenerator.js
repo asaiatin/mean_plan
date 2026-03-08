@@ -26,10 +26,24 @@ export function getWeekStart() {
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+// Prefer airfryer sides so stovetop stays free for the two mains
+const airfryerSides = sides.filter(s => s.method === 'airfryer' || s.method === 'none');
+const stovetopSides = sides.filter(s => s.method === 'stovetop');
+
+function pickSidePool(size) {
+  // Aim for ~75% airfryer sides across the week
+  const afCount = Math.ceil(size * 0.75);
+  const stCount = size - afCount;
+  return [
+    ...makePool(airfryerSides, afCount),
+    ...makePool(stovetopSides, stCount),
+  ].sort(() => Math.random() - 0.5);
+}
+
 export function generateWeekPlan() {
   const nonVegPool = makePool(nonVegMains,        7);
   const vegPool    = makePool(highProteinVegMains, 7);
-  const sidePool   = makePool(sides,               7);
+  const sidePool   = pickSidePool(7);
   const saladPool  = makePool(salads,              7);
 
   const weekStart = getWeekStart();
@@ -79,14 +93,15 @@ export function formatCopyText(plan) {
   let text = `MEAL PLAN — ${fmt(weekStart)} to ${fmt(weekEnd)}\n`;
   text    += `(1 non-veg main + 1 high-protein veg main + side + salad | ~100g protein target)\n\n`;
 
+  const methodLabel = (m) => m === 'airfryer' ? '[Airfryer]' : m === 'stovetop' ? '[Stovetop]' : '';
+
   plan.forEach((d) => {
     text += `${d.day.toUpperCase()} (${d.date})\n`;
-    text += `  Main 1 (Non-veg): ${d.mainNonVeg.name}\n`;
-    text += `  Main 2 (Veg):     ${d.mainVeg.name}\n`;
-    if (d.staple) text += `  Staple:          ${d.staple.name}\n`;
-    text += `  Side:            ${d.side.name}\n`;
-    text += `  Salad:           ${d.salad.name}\n`;
-    text += `  Est. protein:    ~${d.proteinEst}g (from mains + side)\n`;
+    text += `  Main 1 (Non-veg): ${d.mainNonVeg.name} ${methodLabel(d.mainNonVeg.method)}\n`;
+    text += `  Main 2 (Veg):     ${d.mainVeg.name} ${methodLabel(d.mainVeg.method)}\n`;
+    text += `  Side:             ${d.side.name} ${methodLabel(d.side.method)}\n`;
+    text += `  Salad:            ${d.salad.name}\n`;
+    text += `  Est. protein:     ~${d.proteinEst}g (from mains + side)\n`;
     text += `\n`;
   });
 
